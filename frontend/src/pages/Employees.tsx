@@ -14,6 +14,8 @@ export default function Employees() {
   const [models, setModels] = useState<any[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
+  const [deleting, setDeleting] = useState<number | null>(null);
+  const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null);
   const [form, setForm] = useState<any>({
     name: "",
     slug: "",
@@ -70,6 +72,21 @@ export default function Employees() {
     }
   };
 
+  const removeAgent = async (id: number, name: string) => {
+    if (!window.confirm(`Yakin ingin memecat ${name}? Tindakan ini tidak dapat dibatalkan.`)) return;
+    setDeleting(id);
+    try {
+      await api.deleteAgent(id);
+      await loadAgents();
+      setDeleteConfirmId(null);
+      pushNotif("warning", `${name} telah dipecat dari kantor.`);
+    } catch (e: any) {
+      alert(e.message || "Gagal menghapus karyawan.");
+    } finally {
+      setDeleting(null);
+    }
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -103,8 +120,42 @@ export default function Employees() {
             <div className="mt-2 flex items-center justify-between">
               <StatusBadge status={a.status} small />
               <span className="text-[10px] text-slate-500">{a.active_tasks ?? 0} aktif</span>
+              <button
+                className="btn btn-xs text-rose-400 hover:bg-rose-500/20"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setDeleteConfirmId(a.id);
+                }}
+                disabled={deleting === a.id || a.slug === "ceo"}
+                title={a.slug === "ceo" ? "CEO/Orchestrator tidak bisa dihapus" : "Pecat karyawan"}
+              >
+                ✕
+              </button>
             </div>
             <div className="mt-2 truncate text-[10px] text-slate-500">🤖 {a.model || "model default"}</div>
+            {deleteConfirmId === a.id && (
+              <div className="mt-1 flex gap-1">
+                <button
+                  className="btn btn-xs btn-primary"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    removeAgent(a.id, a.name);
+                  }}
+                  disabled={deleting === a.id}
+                >
+                  Yakin pecat?
+                </button>
+                <button
+                  className="btn btn-xs text-slate-400"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setDeleteConfirmId(null);
+                  }}
+                >
+                  Batal
+                </button>
+              </div>
+            )}
           </div>
         ))}
       </div>

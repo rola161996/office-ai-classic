@@ -48,6 +48,7 @@ export const api = {
   updateAgent: (id: number, data: any) =>
     request(`/api/agents/${id}`, { method: "PUT", headers: jsonHeaders, body: JSON.stringify(data) }),
   toggleAgent: (id: number) => request(`/api/agents/${id}/toggle`, { method: "POST" }),
+  deleteAgent: (id: number) => request<any>(`/api/agents/${id}`, { method: "DELETE" }),
 
   tasks: (
     params: {

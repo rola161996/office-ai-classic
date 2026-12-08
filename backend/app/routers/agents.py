@@ -171,3 +171,41 @@ async def toggle_agent(agent_id: int, user: dict = Depends(current_user)) -> dic
         dedupe_key=f"agent-toggle:{agent_id}:{new_active}",
     )
     return {"ok": True, "is_active": new_active}
+
+
+@router.delete("/agents/{agent_id}")
+async def delete_agent(agent_id: int, user: dict = Depends(current_user)) -> dict:
+    agent = await db.fetchone("SELECT * FROM agents WHERE id=?", (agent_id,))
+    if not agent:
+        raise HTTPException(status_code=404, detail="Agen tidak ditemukan.")
+    if agent["slug"] == "ceo":
+        raise HTTPException(status_code=400, detail="CEO/Orchestrator tidak bisa dihapus.")
+    active_tasks = int(await db.scalar(
+        "SELECT COUNT(*) FROM tasks WHERE assigned_agent_id=? AND status IN ('assigned','running','queued')",
+        (agent_id,),
+    ) or 0)
+    if active_tasks > 0:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Tidak bisa menghapus {agent['name']}: masih memiliki {active_tasks} tugas aktif.",
+        )
+    await db.execute("DELETE FROM agent_memory WHERE agent_id=?", (agent_id,))
+    await db.execute("DELETE FROM messages WHERE from_agent_id=? OR to_agent_id=?", (agent_id, agent_id))
+    await db.execute("DELETE FROM task_assignments WHERE agent_id=?", (agent_id,))
+    await db.execute("DELETE FROM tasks WHERE assigned_agent_id=?", (agent_id,))
+    await db.execute("DELETE FROM agents WHERE id=?", (agent_id,))
+    await log_activity(
+        "warning",
+        "employee",
+        f"Agen {agent['name']} ({agent['slug']}) dihapus/dipecat oleh owner.",
+        meta={"agent_id": agent_id},
+    )
+    await notify(
+        "employee",
+        "warning",
+        f"Agen {agent['name']} dipecat",
+        f"Agen {agent['name']} telah dihapus dari kantor oleh owner.",
+        agent_id=None,
+        dedupe_key=f"agent-delete:{agent_id}",
+    )
+    return {"ok": True, "name": agent["name"]}
