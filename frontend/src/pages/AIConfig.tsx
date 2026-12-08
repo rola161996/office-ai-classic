@@ -80,11 +80,21 @@ export default function AIConfig() {
   const addProvider = async () => {
     setBusy(true);
     try {
-      await api.createProvider(newP);
+      const res = await api.createProvider(newP);
+      const newId = (res as any)?.id;
       setShowAdd(false);
       setNewP({ name: "", type: "ollama", base_url: "http://127.0.0.1:11434", api_key: "", is_paid: false });
       await load();
-      pushNotif("success", "Provider ditambahkan.");
+      // Ambil model dari provider yang baru dibuat agar bisa segera dipilih
+      if (newId) {
+        try {
+          await api.refreshProvider(newId);
+          await load();
+        } catch {
+          // gagal fetch model tidak fatal; pengguna bisa klik "↻ Model" nanti
+        }
+      }
+      pushNotif("success", "Provider ditambahkan. Model sedang diambil, tunggu sebentar lalu pilih di daftar model.");
     } catch (e: any) {
       alert(e.message);
     } finally {
@@ -280,6 +290,7 @@ export default function AIConfig() {
             <select className="input" value={newP.type} onChange={(e) => setNewP({ ...newP, type: e.target.value })}>
               <option value="ollama">Ollama</option>
               <option value="openai">OpenAI-compatible (gratis)</option>
+              <option value="openrouter">OpenRouter (OpenAI-compatible)</option>
               <option value="openclaw">OpenClaw (opsional)</option>
             </select>
             <input className="input sm:col-span-2" placeholder="Base URL" value={newP.base_url} onChange={(e) => setNewP({ ...newP, base_url: e.target.value })} />
@@ -401,7 +412,7 @@ export default function AIConfig() {
               {models.length === 0 && (
                 <tr>
                   <td colSpan={5} className="py-3 text-center text-xs text-slate-500">
-                    Belum ada model terdeteksi. Klik "↻ Model" pada provider Ollama.
+                    Belum ada model terdeteksi. Klik "↻ Model" pada provider yang sesuai.
                   </td>
                 </tr>
               )}

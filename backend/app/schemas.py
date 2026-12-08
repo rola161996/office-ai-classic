@@ -92,7 +92,7 @@ class AgentUpdateIn(BaseModel):
 
 class ProviderCreateIn(BaseModel):
     name: str = Field(min_length=1, max_length=80)
-    type: Literal["ollama", "openai", "openclaw"]
+    type: Literal["ollama", "openai", "openrouter", "openclaw"]
     base_url: str = Field(min_length=1, max_length=2000)
     api_key: str | None = Field(default=None, max_length=512)
     is_paid: bool = False
