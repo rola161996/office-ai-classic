@@ -1,0 +1,8 @@
+/home/cpl16/.pm2/logs/*.log {
+    daily
+    rotate 14
+    compress
+    missingok
+    notifempty
+    copytruncate
+}

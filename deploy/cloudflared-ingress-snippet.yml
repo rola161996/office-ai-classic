@@ -1,0 +1,12 @@
+# Tambahkan blok ini ke /etc/cloudflared/config.yml SEBELUM catch-all
+# ("- service: http_status:404"), lalu:
+#   sudo cloudflared tunnel ingress validate
+#   sudo systemctl restart cloudflared
+#   sudo TUNNEL_ORIGIN_CERT=/root/.cloudflared/cert.pem.zavrocorp.bak \
+#     cloudflared tunnel route dns 8c061948-8386-4599-a7a1-1556e710414f office.zavrocorp.my.id
+#
+# Catatan: tunnel 8c061948 = "n8n-tunnel" pada akun zavrocorp.
+# Origin cert aktif untuk akun ini ada di cert.pem.zavrocorp.bak (bukan cert.pem default).
+
+  - hostname: office.zavrocorp.my.id
+    service: http://localhost:80
