@@ -445,6 +445,7 @@ class Orchestrator:
                     return
                 await add_task_event(task_id, agent["id"], "delegated", text, duration_ms=duration)
                 await set_agent_status(agent["id"], "meeting", None)
+                self._schedule_idle_reset(agent["id"], 6)
                 await log_activity(
                     "info", "task", f"{agent['name']} mendelegasikan: {task['title']}", agent["id"], task_id
                 )
@@ -507,7 +508,7 @@ class Orchestrator:
         async def _job() -> None:
             await asyncio.sleep(seconds)
             row = await db.fetchone("SELECT status FROM agents WHERE id=?", (agent_id,))
-            if row and row["status"] in ("completed", "error"):
+            if row and row["status"] in ("completed", "error", "meeting"):
                 await set_agent_status(agent_id, "idle", None)
 
         asyncio.create_task(_job())
