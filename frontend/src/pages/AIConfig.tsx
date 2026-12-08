@@ -348,7 +348,10 @@ export default function AIConfig() {
 
       {/* Models */}
       <div className="card p-4">
-        <h3 className="mb-3 text-sm font-bold text-white">Model Lokal</h3>
+        <h3 className="mb-3 text-sm font-bold text-white">Daftar Model AI</h3>
+        <p className="text-[10px] text-slate-500 mb-3">
+          Model yang tersedia diambil dari provider yang terdaftar. Klik "↻ Model" pada provider untuk menyegarkan daftar, lalu pilih "Set default" pada model yang ingin digunakan.
+        </p>
         <div className="mb-3 flex flex-wrap items-end gap-2">
           <select className="input max-w-[200px]" value={pullProvider || ""} onChange={(e) => setPullProvider(Number(e.target.value))}>
             {providers.filter((p) => p.type === "ollama").map((p) => (
@@ -358,8 +361,8 @@ export default function AIConfig() {
             ))}
           </select>
           <input className="input max-w-[240px]" value={pullName} onChange={(e) => setPullName(e.target.value)} placeholder="nama model, mis. qwen2.5:1.5b" />
-          <button className="btn-primary btn-sm" onClick={startPull}>
-            ⬇ Unduh
+          <button className="btn-primary btn-sm" onClick={startPull} disabled={!pullProvider}>
+            ⬇ Unduh (Ollama)
           </button>
           {pull && (
             <div className="min-w-[200px] flex-1 text-[11px] text-slate-400">
@@ -397,12 +400,21 @@ export default function AIConfig() {
                   <td className="space-x-1">
                     <button
                       className="btn btn-sm"
-                      onClick={() => api.setDefaultModel(m.name).then(() => { pushNotif("success", `Default: ${m.name}`); load(); })}
+                      onClick={() =>
+                        api
+                          .setDefaultModel(m.name)
+                          .then(() => { pushNotif("success", `Default: ${m.name}`); load(); })
+                          .catch((e: any) => alert(`Gagal set default: ${e.message}`))
+                      }
                     >
                       Set default
                     </button>
-                    {m.installed ? (
+                    {m.installed && m.provider_type === "ollama" ? (
                       <button className="btn-danger btn-sm" onClick={() => removeModel(m)}>
+                        Hapus
+                      </button>
+                    ) : m.installed && m.provider_type !== "ollama" ? (
+                      <button className="btn btn-xs text-slate-400" disabled title="Hapus hanya didukung untuk Ollama">
                         Hapus
                       </button>
                     ) : null}
@@ -412,7 +424,7 @@ export default function AIConfig() {
               {models.length === 0 && (
                 <tr>
                   <td colSpan={5} className="py-3 text-center text-xs text-slate-500">
-                    Belum ada model terdeteksi. Klik "↻ Model" pada provider yang sesuai.
+                    Belum ada model terdeteksi. Tambah provider lalu klik "↻ Model" untuk mengambil daftar model.
                   </td>
                 </tr>
               )}
